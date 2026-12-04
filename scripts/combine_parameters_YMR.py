@@ -32,7 +32,7 @@ measurements_debiet_carlijn_daily = measurements_debiet_carlijn_daily.rename(
     }
 )
 
-measurements_debiet_carlijn_daily
+measurements_debiet_carlijn_daily["Naam"].unique()
 # %%
 # READ WADAR DEBIET
 group_cols = [
@@ -85,6 +85,7 @@ measurements_saliniteit_daily_WADAR = (
         / "1_raw"
         / "per_location_per_year"
         / "saliniteit"
+        / "YMR"
         / "*.parquet",
         missing_columns="insert",
     )
@@ -632,13 +633,13 @@ if measurements_debiet_carlijn_daily_filt is not None:
 
     # Define colors (cool tones for inflows, warm tones for outflows)
     colors = {
-        "IJssel": "#2B5C8F",
-        "Neerslag": "#4CAF82",
-        "Overig in": "#89C2D9",
-        "Stevinsluizen": "#A63446",
-        "Lorentzsluizen": "#E07A38",
-        "Verdamping": "#D48CA8",
-        "Overig uit": "#F2C57C",
+        "IJssel": "#3366A3",
+        "Neerslag": "#0089A5",
+        "Overig in": "#8CCFE3",
+        "Stevinsluizen": "#C44E52",
+        "Lorentzsluizen": "#E98B39",
+        "Verdamping": "#FFB397",
+        "Overig uit": "#F5CDA7",
     }
 
     # Create buttons for year dropdown
@@ -1029,7 +1030,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
 # %%
 measurements_saliniteit_daily
 # %%
-# Combined subplot: Wind Speed Rotterdamse Hoek (top) + Wind Speed Stavoren (middle) + Daily Flows / Waterbalans (bottom)
+# Combined subplot: Daily Flows / Waterbalans (top) + Wind Speed Stavoren (middle) + Saliniteit (bottom)
 
 
 if measurements_debiet_carlijn_daily_filt is not None:
@@ -1200,15 +1201,15 @@ if measurements_debiet_carlijn_daily_filt is not None:
     total_wind_traces = total_wind_st_traces  # + total_wind_rh_traces
 
     # --- Flow / Waterbalans traces (row 1) ---
-    flow_colors = {
-        "Overig in": "#8CCFE3",
-        "IJssel": "#3366A3",
-        "Neerslag": "#0089A5",
-        "Stevinsluizen": "#C44E52",
-        "Lorentzsluizen": "#E98B39",
-        "Overig uit": "#F5CDA7",
-        "Verdamping": "#FF97C9",
-    }
+    # colors = {
+    #     "IJssel": "#3366A3",
+    #     "Neerslag": "#0089A5",
+    #     "Overig in": "#8CCFE3",
+    #     "Stevinsluizen": "#C44E52",
+    #     "Lorentzsluizen": "#E98B39",
+    #     "Verdamping": "#FFB397",
+    #     "Overig uit": "#F5CDA7",
+    # }
 
     flow_years = sorted(
         y for y in daily_flows["Year"].unique() if YEAR_MIN <= y <= YEAR_MAX
@@ -1252,16 +1253,15 @@ if measurements_debiet_carlijn_daily_filt is not None:
 
         is_visible = year_idx == 0
 
-        for legend_order, (flow_name, pivot, flow_color) in enumerate(
+        for legend_order, (flow_name, pivot, color) in enumerate(
             [
-                ("IJssel", pv_ijssel, flow_colors["IJssel"]),
-                ("Neerslag", pv_neerslag, flow_colors["Neerslag"]),
-                ("Overig in", pv_other_in, flow_colors["Overig in"]),
-                ("Stevinsluizen", pv_stevin, flow_colors["Stevinsluizen"]),
-                ("Lorentzsluizen", pv_lorentz, flow_colors["Lorentzsluizen"]),
-                ("Verdamping", pv_verdamping, flow_colors["Verdamping"]),
-                ("Overig uit", pv_other_out, flow_colors["Overig uit"]),
-
+                ("IJssel", pv_ijssel, colors["IJssel"]),
+                ("Neerslag", pv_neerslag, colors["Neerslag"]),
+                ("Overig in", pv_other_in, colors["Overig in"]),
+                ("Stevinsluizen", pv_stevin, colors["Stevinsluizen"]),
+                ("Lorentzsluizen", pv_lorentz, colors["Lorentzsluizen"]),
+                ("Verdamping", pv_verdamping, colors["Verdamping"]),
+                ("Overig uit", pv_other_out, colors["Overig uit"]),
             ]
         ):
             fig_combined.add_trace(
@@ -1269,7 +1269,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
                     x=dates_flow,
                     y=[pivot.get(d) if pivot.get(d) else None for d in dates_flow],
                     name=flow_name,
-                    marker=dict(color=flow_color, line=dict(color="white", width=0.1)),
+                    marker=dict(color=color, line=dict(color="white", width=0.1)),
                     hovertemplate=f"%{{y:,.0f}} m³/s {flow_name}<extra></extra>",
                     visible=is_visible,
                     legendgroup=f"flow_{year}_{flow_name}",
@@ -1299,7 +1299,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
             col=1,
         )
 
-    traces_per_flow_year = 8  # 5 bars + 1 netto line
+    traces_per_flow_year = 8  # 7 bars + 1 netto line
     total_flow_traces = len(flow_years) * traces_per_flow_year
 
     # --- Saliniteit traces (row 4) ---
@@ -1319,8 +1319,9 @@ if measurements_debiet_carlijn_daily_filt is not None:
 
         Depths are ranked from most negative (deepest) to least negative.
         The most negative depth is always red, then progressively toward blue.
+        - 5+ depths: red, orange, grey, lightblue, blue
         - 4 depths: red, orange, lightblue, blue
-        - 3 depths: red, white, blue
+        - 3 depths: red, grey, blue
         - 2 depths: orange, blue
         - 1 depth: blue
         """
@@ -1340,8 +1341,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
         # For n > len(palette), clamp to last color
         return palette[min(idx, len(palette) - 1)]
 
-    # Build saliniteit traces: one trace per location, all years combined
-    # Traces are grouped by location; within each location there is one trace per year
+    # Build saliniteit traces grouped by (location, year, depth)
     sal_years = sorted(
         y
         for y in sal_df["year"].drop_nulls().cast(pl.Int64).unique().to_list()
@@ -1439,14 +1439,15 @@ if measurements_debiet_carlijn_daily_filt is not None:
         for year in sal_years:
             loc_year_sal = sal_df.filter(
                 (pl.col("Naam") == location) & (pl.col("year") == year)
-            )["Meetwaarde.Waarde_Numeriek"]
+            )["Meetwaarde.Waarde_Numeriek"].drop_nulls()
 
             if len(loc_year_sal) > 0:
                 sal_max_by_location_year[f"{location}||{int(year)}"] = float(
                     loc_year_sal.max()
                 )
 
-    overall_sal_max = float(sal_df["Meetwaarde.Waarde_Numeriek"].max())
+    sal_values = sal_df["Meetwaarde.Waarde_Numeriek"].drop_nulls()
+    overall_sal_max = float(sal_values.max()) if len(sal_values) > 0 else 1.0
 
     def build_visible(year, sal_location):
         """Build visibility for the selected year and salinity location."""
@@ -1544,6 +1545,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
         paper_bgcolor="#F4F7F8",
         plot_bgcolor="#FAFCFC",
         legend=dict(
+            title="Waterbalans",
             x=1.02,
             y=1.0,
             yanchor="top",
@@ -1551,6 +1553,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
             tracegroupgap=0,
         ),
         legend2=dict(
+            title=station_name_st,
             x=1.02,
             y=1.48 / 3,
             yanchor="top",
@@ -1558,6 +1561,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
             tracegroupgap=0,
         ),
         legend3=dict(
+            title="Saliniteit<br>op diepte",
             x=1.02,
             y=0.7 / 3,
             yanchor="top",
@@ -1641,7 +1645,20 @@ if measurements_debiet_carlijn_daily_filt is not None:
     )
 
     # Initial x-axis range and explicit monthly ticks (guarantees Jan-Dec for all years)
-    month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    month_labels = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+    ]
     if default_year is not None:
         fig_combined.update_xaxes(
             range=[f"{default_year-1}-12-28", f"{default_year}-12-31 23:59:59"],
@@ -1731,22 +1748,23 @@ if measurements_debiet_carlijn_daily_filt is not None:
             const monthTickVals = Array.from({{length: 12}}, (_, i) =>
                 String(state.year) + "-" + String(i + 1).padStart(2, "0") + "-01"
             );
+            const xRange = [
+                String(state.year - 1) + "-12-28",
+                String(state.year) + "-12-31 23:59:59"
+            ];
 
             const layoutUpdate = {{
                 "title.text": "IJsselmeer waterbalans, wind en saliniteit<br>" +
                             state.year + " - " + state.salLocation,
-                "xaxis.range": [
-                    String(state.year-1) + "-12-28",
-                    String(state.year) + "-12-31 23:59:59"
-                ],
-                "xaxis2.range": [
-                    String(state.year-1) + "-12-28",
-                    String(state.year) + "-12-31 23:59:59"
-                ],
-                "xaxis3.range": [
-                    String(state.year-1) + "-12-28",
-                    String(state.year) + "-12-31 23:59:59"
-                ],
+                "xaxis.range": xRange,
+                "xaxis.tickmode": "array",
+                "xaxis.tickvals": monthTickVals,
+                "xaxis.ticktext": monthLabels,
+                "xaxis2.range": xRange,
+                "xaxis2.tickmode": "array",
+                "xaxis2.tickvals": monthTickVals,
+                "xaxis2.ticktext": monthLabels,
+                "xaxis3.range": xRange,
                 "xaxis3.tickmode": "array",
                 "xaxis3.tickvals": monthTickVals,
                 "xaxis3.ticktext": monthLabels,
