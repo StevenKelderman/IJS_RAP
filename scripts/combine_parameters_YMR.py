@@ -540,12 +540,12 @@ fig.update_layout(
     legend=dict(title="Windrichting", x=1.0, y=1.0),
 )
 
-fig.update_yaxes(range=[0, station_data["wind_speed"].max() * 1.1])
+fig.update_yaxes(range=[0, station_data["wind_speed"].max() * 1.2])
 
 output_dir = DATA_OUTPUT_DIR / "figuren" / "wind"
 output_dir.mkdir(parents=True, exist_ok=True)
 
-output_path = output_dir / f"wind_speed_direction_{station}.html"
+output_path = output_dir / f"wind_speed_direction_{station}_{TODAY}.html"
 # fig.write_html(str(output_path))
 # fig.write_html(
 #     str(output_path),
@@ -1117,7 +1117,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
         subplot_titles=(
             "Daily Inflows and Outflows (Waterbalans)",
             "Wind Speed with Direction - Stavoren",
-            "Saliniteit",
+            "Chloride concentratie",
         ),
         vertical_spacing=0.01,
         row_heights=[0.4, 0.15, 0.25],
@@ -1194,7 +1194,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
         hovermode="closest",
         legend1=dict(title="Waterbalans"),
         legend2=dict(title="Stavoren"),
-        legend3=dict(title="Saliniteit<br>op diepte"),
+        legend3=dict(title="Chloride conc.<br>op diepte"),
     )
 
     total_wind_st_traces = len(unique_years_st) * traces_per_wind_year
@@ -1531,7 +1531,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
         width=1000,
         title={
             "text": (
-                f"IJsselmeer waterbalans, wind en saliniteit<br>"
+                f"IJsselmeer waterbalans, wind en chloride<br>"
                 f"{default_year} - {default_sal_location}"
             ),
             "font": {"size": 18},
@@ -1561,7 +1561,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
             tracegroupgap=0,
         ),
         legend3=dict(
-            title="Saliniteit<br>op diepte",
+            title="Chloride conc.<br>op diepte",
             x=1.02,
             y=0.7 / 3,
             yanchor="top",
@@ -1586,8 +1586,8 @@ if measurements_debiet_carlijn_daily_filt is not None:
             dict(
                 type="dropdown",
                 direction="down",
-                x=0.43,
-                y=0.285,
+                x=0.445,
+                y=0.295,
                 showactive=True,
                 active=default_location_active,
                 buttons=location_buttons,
@@ -1609,9 +1609,9 @@ if measurements_debiet_carlijn_daily_filt is not None:
                 xanchor="left",
             ),
             dict(
-                text="Saliniteit locatie:",
-                x=0.02,
-                y=0.285,
+                text="Meetlocatie:",
+                x=0.04,
+                y=0.295,
                 xref="paper",
                 yref="paper",
                 showarrow=False,
@@ -1637,11 +1637,11 @@ if measurements_debiet_carlijn_daily_filt is not None:
 
     # Initial salinity y-axis range
     fig_combined.update_yaxes(
-        title_text="Concentratie [mg/l]",
+        title_text="Chloride concentratie [mg/l]",
         title_font=yaxis_title_font,
         row=3,
         col=1,
-        range=[0, max_sal * 1.05],
+        range=[0, max_sal * 1.2],
     )
 
     # Initial x-axis range and explicit monthly ticks (guarantees Jan-Dec for all years)
@@ -1754,7 +1754,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
             ];
 
             const layoutUpdate = {{
-                "title.text": "IJsselmeer waterbalans, wind en saliniteit<br>" +
+                "title.text": "IJsselmeer waterbalans, wind en chloride<br>" +
                             state.year + " - " + state.salLocation,
                 "xaxis.range": xRange,
                 "xaxis.tickmode": "array",
@@ -1768,7 +1768,7 @@ if measurements_debiet_carlijn_daily_filt is not None:
                 "xaxis3.tickmode": "array",
                 "xaxis3.tickvals": monthTickVals,
                 "xaxis3.ticktext": monthLabels,
-                "yaxis3.range": [0, salMax * 1.05],
+                "yaxis3.range": [0, salMax * 1.2],
                 "annotations": annotations
             }};
 
